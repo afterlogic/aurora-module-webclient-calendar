@@ -297,19 +297,24 @@
 			border: none;
 		}
 
-		td.day_with_events a {
+		td.day_with_events a,
+		.dp--cell-inner.day_with_events {
 			font-weight: bold !important;
 		}
 		
 		.theme-small-calendar();
 		
 		table.highlight_week tr.current_week,
-		table.highlight_day td.ui-datepicker-current-day {
+		table.highlight_day td.ui-datepicker-current-day,
+		.dp--cell-inner.highlight_day,
+		.dp--cell-inner.highlight_week {
 			background-color: @current-day-background;
 		}
 		
 		table.highlight_day td.ui-datepicker-today,
-		td.ui-datepicker-today {
+		td.ui-datepicker-today,
+		.dp--cell-inner.dp--today,
+		.dp--calendar-item:has(> .dp--cell-inner.dp--today) {
 			background-color: @today-background;
 		}
 		
