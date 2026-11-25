@@ -2,7 +2,8 @@
 
 const ko = require('knockout'),
   TextUtils = require('%PathToCoreWebclientModule%/js/utils/Text.js'),
-  Types = require('%PathToCoreWebclientModule%/js/utils/Types.js')
+  Types = require('%PathToCoreWebclientModule%/js/utils/Types.js'),
+  DataFromServer = require('modules/%ModuleName%/js/utils/DataFromServer.js')
 function CSimpleEditableView({
   isEditableObservable,
   autosizeTriggerObservable,
@@ -22,7 +23,7 @@ function CSimpleEditableView({
         'keyup paste cut',
         function (event) {
           if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
-            this.dataHtml(this.dataDom().html())
+            this.dataHtml(DataFromServer.sanitizeFormatting(this.dataDom().html()))
           }
         }.bind(this)
       )
@@ -31,7 +32,7 @@ function CSimpleEditableView({
         const clipboardData = event.clipboardData || window.clipboardData
         if (clipboardData) {
           const text = Types.pString(clipboardData.getData('text'))
-          const html = TextUtils.plainToHtml(text, true)
+          const html = DataFromServer.sanitizeFormatting(TextUtils.plainToHtml(text, true))
           window.document.execCommand('insertHTML', false, html)
           event.preventDefault()
         }
@@ -56,7 +57,8 @@ CSimpleEditableView.prototype.getPlain = function () {
 }
 
 CSimpleEditableView.prototype.setHtml = function (data) {
-  this.setData(Types.pString(data).replace(/\r/g, '').replace(/\n/g, '<br />'))
+  const html = Types.pString(data).replace(/\r/g, '').replace(/\n/g, '<br />')
+  this.setData(DataFromServer.sanitizeFormatting(html))
 }
 
 CSimpleEditableView.prototype.setData = function (preparedData) {
@@ -67,11 +69,7 @@ CSimpleEditableView.prototype.setData = function (preparedData) {
 }
 
 CSimpleEditableView.prototype.setPlain = function (data) {
-  let preparedData = Types.pString(data)
-  if (!TextUtils.isHtml(preparedData)) {
-    preparedData = TextUtils.plainToHtml(preparedData, true)
-  }
-  this.setData(preparedData)
+  this.setData(DataFromServer.parseDescriptionLocation(data))
 }
 
 module.exports = CSimpleEditableView

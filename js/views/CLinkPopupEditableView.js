@@ -1,6 +1,7 @@
 'use strict';
 
-const ko = require('knockout');
+const ko = require('knockout'),
+	DataFromServer = require('modules/%ModuleName%/js/utils/DataFromServer.js');
 
 function CLinkPopupEditableView()
 {
@@ -8,6 +9,7 @@ function CLinkPopupEditableView()
 	this.linkPopupDom = ko.observable(null);
 	this.linkHrefDom = ko.observable(null);
 	this.linkHref = ko.observable('');
+	this.safeLinkHref = ko.pureComputed(() => DataFromServer.getSafeLinkHref(this.linkHref()) || null);
 	this.visibleLinkHref = ko.observable(false);
 	this.allowEditLinks = ko.observable(false);
 	this.currLink = false;
@@ -33,10 +35,16 @@ CLinkPopupEditableView.prototype.onClose = function () {
 CLinkPopupEditableView.prototype.initInputField = function (inputField, allowEditLinks)
 {
 	inputField.on('click', 'a', function (event) {
+		event.preventDefault();
+		event.stopPropagation();
+		const currLink = event.currentTarget;
+		const href = DataFromServer.getSafeLinkHref(currLink.getAttribute('href'));
+		if (!href) {
+			return;
+		}
 		if (event.ctrlKey) {
-			window.open(event.target.href, '_blank');
+			window.open(href, '_blank', 'noopener,noreferrer');
 		} else {
-			const currLink = event.currentTarget;
 			if (this.visibleLinkPopup() && currLink === this.currLink) {
 				this.currLink = null;
 				this.hideLinkPopup();
@@ -45,8 +53,6 @@ CLinkPopupEditableView.prototype.initInputField = function (inputField, allowEdi
 				this.showLinkPopup(currLink, inputField);
 			}
 		}
-		event.preventDefault();
-		event.stopPropagation();
 	}.bind(this));
 };
 
@@ -71,7 +77,7 @@ CLinkPopupEditableView.prototype.showLinkPopup = function (currLink, inputField)
 	;
 
 	this.currLink = currLink;
-	this.linkHref($currLink.attr('href') || $currLink.text());
+	this.linkHref($currLink.attr('href'));
 	$(this.linkPopupDom()).css(css);
 	$(this.linkHrefDom()).css(css);
 	this.visibleLinkPopup(true);
@@ -105,7 +111,7 @@ CLinkPopupEditableView.prototype.hideChangeLink = function ()
  */
 CLinkPopupEditableView.prototype.normaliseURL = function (text)
 {
-	return text.search(/^https?:\/\/|^mailto:|^tel:/g) !== -1 ? text : 'http://' + text;
+	return DataFromServer.getSafeLinkHref(text) || 'http://' + text.trim();
 };
 
 /**
