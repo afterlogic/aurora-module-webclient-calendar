@@ -1,0 +1,780 @@
+@import '../../common/@mixins.less';
+
+.calendar-grid-root {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+
+  .fc {
+    /* FC3 unthemed wins over Aurora #fde2b7: .fc-unthemed td.fc-today → #fcf8e3 */
+    --fc-today-bg-color: #fcf8e3;
+    --fc-neutral-bg-color: #f0f0f0;
+    --fc-border-color: #ddd;
+    --fc-page-bg-color: #fff;
+    --fc-now-indicator-color: rgb(136, 207, 80);
+
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .fc a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  /* Beat `.calendar-grid-root .fc a { color: inherit }` for day numbers */
+  .fc a.fc-daygrid-day-number {
+    color: #626262;
+  }
+}
+
+.fc-timegrid-event .fc-event-bg {
+  height: 0;
+  width: 0;
+}
+
+.fc-event-readonly {
+  border-color: #ffffff !important;
+  border-style: dashed !important;
+  border-width: 1px !important;
+  opacity: 0.8;
+}
+
+.fc-event-repeat,
+.fc-event-appointment,
+.fc-event-private {
+  .fc-event-main,
+  .fc-list-event-title {
+    position: relative;
+    .init-icon-font(after);
+
+    &:after {
+      content: '';
+      display: block;
+      font-size: 18px;
+      height: 12px;
+      position: absolute;
+      right: 8px;
+      top: 5px;
+      width: 16px;
+      opacity: 0.6;
+    }
+  }
+
+  .fc-event-main {
+    padding-right: 19px;
+  }
+}
+
+.fc-event-repeat .fc-event-main:after,
+.fc-event-repeat .fc-list-event-title:after {
+  content: '\e643';
+}
+
+.fc-event-appointment .fc-event-main:after,
+.fc-event-appointment .fc-list-event-title:after {
+  content: '\e644';
+}
+
+.fc-event-private .fc-event-main:after,
+.fc-event-private .fc-list-event-title:after {
+  content: '\e91b';
+}
+
+.fc-event-repeat.fc-event-appointment .fc-event-main:after,
+.fc-event-repeat.fc-event-appointment .fc-list-event-title:after {
+  content: '\e643\e644';
+  width: 32px;
+}
+
+.fc-event-repeat.fc-event-private .fc-event-main:after,
+.fc-event-repeat.fc-event-private .fc-list-event-title:after {
+  content: '\e91b\e643';
+  width: 32px;
+}
+
+.fc-event-appointment.fc-event-private .fc-event-main:after,
+.fc-event-appointment.fc-event-private .fc-list-event-title:after {
+  content: '\e91b\e644';
+  width: 32px;
+}
+
+.fc-event-repeat.fc-event-appointment.fc-event-private .fc-event-main:after,
+.fc-event-repeat.fc-event-appointment.fc-event-private .fc-list-event-title:after {
+  content: '\e91b\e643\e644';
+  width: 48px;
+}
+
+/*
+ * Legacy FC3 `.fc-slats td { height: 30px }` loses to vendor CSS and ends up as
+ * content-box height ~18px + 1px border ≈ 19px/slot (48 slots → ~911px body).
+ * FC6 defaults to border-box, so the same 18px is the outer size and the day
+ * drifts ~1px per slot — by 13:00 events sit ~25px too high in screenshots.
+ */
+.calendar-grid-root .fc .fc-timegrid-slot {
+  box-sizing: content-box;
+  height: 18px;
+}
+
+/*
+ * Legacy FC3 places `<hr class="fc-divider">` (4px: 1px borders + 2px body)
+ * between all-day and the time grid. FC6's `.fc-timegrid-divider` defaults to a
+ * 3px shaded cell — restyle to the HR look so the time grid starts at the same Y.
+ */
+.calendar-grid-root .fc .fc-timegrid-divider {
+  box-sizing: content-box !important;
+  padding: 0 !important;
+  height: 2px !important;
+  border-top: 1px solid var(--fc-border-color, #ddd) !important;
+  border-bottom: 1px solid var(--fc-border-color, #ddd) !important;
+  background: transparent !important;
+}
+
+/*
+ * Empty all-day row: FC6 day-events is `margin: 1px 0 12px` + min-height 24px
+ * → 37px. Legacy FC3 is 36px and sits 0.5px below the header. Pin the
+ * all-day scrollgrid row to 36.5px (0.5 gap + 36 body); table rows still grow
+ * when all-day events are present.
+ */
+.calendar-grid-root .fc-timeGridDay-view .fc-daygrid-body,
+.calendar-grid-root .fc-timeGridWeek-view .fc-daygrid-body {
+  margin-top: 0.5px;
+}
+
+.calendar-grid-root .fc-timeGridDay-view .fc-daygrid-day-events,
+.calendar-grid-root .fc-timeGridWeek-view .fc-daygrid-day-events {
+  margin-top: 0;
+}
+
+/*
+ * FC6's all-day section keeps a trailing 1px under the body (divider at 202
+ * vs legacy 201). Table-row margins are ignored — shift divider + time grid
+ * up with relative positioning instead.
+ */
+.calendar-grid-root .fc-timeGridDay-view .fc-scrollgrid-section:has(.fc-timegrid-divider),
+.calendar-grid-root .fc-timeGridWeek-view .fc-scrollgrid-section:has(.fc-timegrid-divider),
+.calendar-grid-root .fc-timeGridDay-view .fc-scrollgrid-section-liquid,
+.calendar-grid-root .fc-timeGridWeek-view .fc-scrollgrid-section-liquid {
+  position: relative;
+  top: -1px;
+}
+
+.fc-timegrid-axis {
+  background: #ffffff;
+  color: #626262;
+  text-align: center;
+}
+
+/*
+ * FC6 expandRows sets an explicit height on .fc-scrollgrid-sync-table; browsers
+ * then grow content weeks. Legacy FC3 uses distributeHeight (see CalendarGrid.vue)
+ * with natural empty-week height (~48px) expanded to ~70/70/71. Undo forced
+ * table height; do not min-height day frames (that breaks the FC3 algorithm).
+ */
+.fc-dayGridMonth-view .fc-scrollgrid-sync-table {
+  height: auto !important;
+}
+
+/*
+ * Legacy FC3 `.fc-content-skeleton { padding-bottom: 2px }`.
+ * FC6 border-box + collapsing `border-top` adds a ~0.5px content offset on weeks
+ * after the first and skews distributeHeight. Drop the top border (draw the line
+ * with inset box-shadow) so padding-bottom:2px matches FC3 row heights/gaps.
+ *
+ * Removing that top border also collapses the legacy 0.5px gap between the column
+ * header (bottom 164.5) and the first week (y 165). Restore it on the body.
+ */
+.fc-dayGridMonth-view .fc-daygrid-body {
+  margin-top: 0.5px;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day-events {
+  margin-top: 0;
+  padding-bottom: 2px;
+}
+
+.fc-dayGridMonth-view td.fc-daygrid-day {
+  border-top-width: 0 !important;
+}
+
+.fc-dayGridMonth-view .fc-scrollgrid-sync-table tr:not(:first-child) td.fc-daygrid-day {
+  box-shadow: inset 0 1px 0 var(--fc-border-color, #ddd);
+}
+
+/* Legacy FC3 day-grid events: content-box + vendor border-radius 3px */
+.fc .fc-daygrid-event,
+.fc .fc-daygrid-event .fc-event-main {
+  box-sizing: content-box;
+}
+
+.fc-daygrid-event {
+  border-radius: 3px;
+  font-size: 9pt;
+}
+
+.fc-daygrid-block-event {
+  margin: 1px 2px 0;
+  padding: 0 1px;
+}
+
+/*
+ * Legacy FC3: `tr:first-child > td > .fc-day-grid-event { margin-top: 2px }`
+ * — only the first *event level*, not merely the first harness child. When level 0
+ * is reserved by a spanning all-day (harness margin-top offset, no level-0 chip),
+ * the first timed chip must keep the default 1px or it sits 1px too low.
+ */
+.fc-daygrid-day-events > .fc-daygrid-event-harness:first-child > .fc-daygrid-block-event {
+  margin-top: 2px;
+}
+
+/*
+ * FC6 sets `margin-top: 0px` on ordinary first harnesses; only a *positive*
+ * offset means a reserved level above — then keep the 1px event margin.
+ */
+.fc-daygrid-day-events
+  > .fc-daygrid-event-harness:first-child[style*='margin-top:']:not([style*='margin-top: 0'])
+  > .fc-daygrid-block-event {
+  margin-top: 1px;
+}
+
+/* Legacy vendor .fc-h-event.fc-not-start / .fc-not-end */
+.fc-direction-ltr .fc-daygrid-block-event:not(.fc-event-start),
+.fc-direction-rtl .fc-daygrid-block-event:not(.fc-event-end) {
+  margin-left: 0;
+  border-left-width: 0;
+  padding-left: 1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.fc-direction-ltr .fc-daygrid-block-event:not(.fc-event-end),
+.fc-direction-rtl .fc-daygrid-block-event:not(.fc-event-start) {
+  margin-right: 0;
+  border-right-width: 0;
+  padding-right: 1px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/*
+ * Legacy vendor sets nowrap on .fc-content, but Aurora overrides
+ * `.fc-content .fc-title { white-space: normal }` so long titles wrap (2 lines →
+ * ~61px chips). Keep main normal so month level heights match FC3.
+ */
+.fc-daygrid-block-event .fc-event-main {
+  white-space: normal;
+}
+
+.fc-daygrid-block-event .fc-event-time {
+  font-weight: bold;
+}
+
+/* Undo FC6 daygrid defaults that fight legacy chip layout */
+.fc-daygrid-block-event .fc-event-time,
+.fc-daygrid-block-event .fc-event-title {
+  padding: 0;
+}
+
+.fc-direction-ltr .fc-daygrid-event .fc-event-time {
+  margin-right: 0;
+}
+
+.fc-direction-rtl .fc-daygrid-event .fc-event-time {
+  margin-left: 0;
+}
+
+.fc-dayGridMonth-view .fc-event-main,
+.fc-timeGridWeek-view .fc-event-main,
+.fc-timeGridDay-view .fc-event-main {
+  height: auto !important;
+}
+
+.fc-event-main {
+  box-sizing: border-box;
+  font-size: 9pt;
+  overflow: hidden;
+  padding: 6px;
+}
+
+/* Legacy stacks .fc-time / .fc-title as blocks; FC6 uses flex layout */
+.fc-h-event .fc-event-main-frame,
+.fc-v-event .fc-event-main-frame {
+  display: block;
+}
+
+.fc-h-event .fc-event-time,
+.fc-h-event .fc-event-title-container,
+.fc-h-event .fc-event-title,
+.fc-v-event .fc-event-time,
+.fc-v-event .fc-event-title-container,
+.fc-v-event .fc-event-title {
+  display: block;
+  max-width: none;
+  /* Undo FC6 defaults: flex-grow/shrink on time, absolute stretch on title */
+  position: static;
+  bottom: auto;
+  top: auto;
+  flex-grow: unset;
+  flex-shrink: unset;
+}
+
+.fc-event-time,
+.fc-event-title {
+  display: block;
+  font-size: 9pt;
+  overflow: hidden;
+}
+
+/* Legacy computed time line-height is 15.6px (12px * 1.3); FC6 "normal" is shorter */
+.fc-h-event .fc-event-time,
+.fc-v-event .fc-event-time {
+  line-height: 1.3;
+}
+
+.fc-custom-task .fc-event-time,
+.fc-custom-task .fc-event-main-frame > .fc-event-title-container:first-child {
+  margin-left: 18px;
+}
+
+.fc-h-event .fc-event-title,
+.fc-v-event .fc-event-title,
+.fc-event-title {
+  display: -webkit-box;
+  line-height: 16px;
+  max-height: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+
+  .custom_checkbox.round {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    text-indent: 0;
+    /* FC6 sets box-sizing:border-box on .fc *; legacy checkbox icon is content-box (13+2border=15) */
+    box-sizing: content-box;
+
+    .icon {
+      box-sizing: content-box;
+      border-radius: 50%;
+      background-color: transparent;
+      border-color: #fff;
+
+      &:before {
+        margin-top: 1px;
+        color: #fff;
+      }
+    }
+  }
+}
+
+.fc-custom-task .fc-event-main {
+  position: relative;
+  white-space: normal;
+}
+
+.fc-custom-task .fc-event-main-frame {
+  display: block;
+}
+
+.fc-custom-task .fc-event-time,
+.fc-custom-task .fc-event-title-container,
+.fc-custom-task .fc-event-title {
+  display: block;
+}
+
+/*
+ * Legacy FC3 `.fc-content { max-height: 100%; overflow: hidden }` constrains
+ * task content to the event slot height so titles stay single-line in
+ * week/day views. FC6's `.fc-event-main { height: auto }` removes that
+ * constraint — restore it for task events in timegrid views.
+ */
+.fc-timeGridWeek-view .fc-custom-task .fc-event-main,
+.fc-timeGridDay-view .fc-custom-task .fc-event-main {
+  max-height: 100%;
+  overflow: hidden;
+}
+
+/* FC5 sticky title creates a containing block; keep absolute checkbox on the event like legacy */
+.fc-custom-task .fc-event-title.fc-sticky {
+  position: static;
+}
+
+.AddDescriptionToTitle .fc-event-title {
+  max-height: none !important;
+  -webkit-line-clamp: unset !important;
+}
+
+.AddDescriptionToTitle .fc-dayGridMonth-view .fc-event-title {
+  -webkit-line-clamp: 1 !important;
+}
+
+/*
+ * FC6 theme draws a 1px left/top border on .fc-scrollgrid; legacy FC3 table has
+ * none, so columns start 1px further right and are ~0.14px narrower each.
+ */
+.fc .fc-scrollgrid {
+  border-left-width: 0;
+  border-top-width: 0;
+}
+
+/* Table cells treat height as a minimum — lock the header row at 40px. */
+.fc .fc-col-header,
+.fc .fc-col-header thead,
+.fc .fc-col-header tr {
+  height: 40px !important;
+  max-height: 40px !important;
+}
+
+.calendar-grid-root .fc-dayGridMonth-view .fc-scrollgrid > thead,
+.calendar-grid-root .fc-dayGridMonth-view .fc-scrollgrid-section-header,
+.calendar-grid-root .fc-dayGridMonth-view .fc-scrollgrid-section-header > th,
+.calendar-grid-root .fc-dayGridMonth-view .fc-scrollgrid-section-header .fc-scroller-harness,
+.calendar-grid-root .fc-dayGridMonth-view .fc-scrollgrid-section-header .fc-scroller,
+.calendar-grid-root .fc-dayGridMonth-view .fc-col-header,
+.calendar-grid-root .fc-dayGridMonth-view .fc-col-header thead {
+  overflow: hidden !important;
+  scrollbar-width: none;
+}
+
+.calendar-grid-root .fc-dayGridMonth-view .fc-scrollgrid-section-header .fc-scroller::-webkit-scrollbar,
+.calendar-grid-root .fc-dayGridMonth-view .fc-col-header::-webkit-scrollbar,
+.calendar-grid-root .fc-dayGridMonth-view .fc-col-header thead::-webkit-scrollbar {
+  display: none;
+  height: 0;
+  width: 0;
+}
+
+.fc .fc-col-header-cell {
+  background: #f0f0f0;
+  border-top-width: 0 !important;
+  color: #828282;
+  box-sizing: border-box !important;
+  height: 40px !important;
+  max-height: 40px !important;
+  line-height: 14px;
+  overflow: hidden;
+  /*
+   * 14px top pad + bold label metrics grew the <th> to 40.5px; 13.5px yields
+   * the legacy 40px cell / 40.5px section heights.
+   */
+  padding-top: 13.5px !important;
+  padding-bottom: 12px !important;
+  vertical-align: top;
+}
+
+/* Beat FC6 `.fc .fc-col-header-cell-cushion { padding: 2px 4px }` */
+.fc .fc-col-header-cell-cushion {
+  color: #828282 !important;
+  display: inline;
+  line-height: 14px;
+  padding: 0;
+}
+
+.fc-timegrid-axis-cushion,
+.fc-timegrid-slot-label-cushion {
+  color: #626262;
+}
+
+.fc-daygrid-day-number {
+  color: #626262;
+  padding: 8px 8px 0 !important;
+}
+
+/* Legacy FC3 content-skeleton thead day row is ~24px; FC6 day-top shrinks to 22. */
+.fc-dayGridMonth-view .fc-daygrid-day-top {
+  min-height: 24px;
+}
+
+/*
+ * Legacy FC3 keeps vendor .fc-day-top { opacity: .3 } on other-month cells.
+ * Aurora sets .fc-day-number { color:#b6b6b6; opacity:1 } but parent opacity
+ * still wins visually — match that effective look (color #626262 @ 0.3).
+ */
+.fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 0.3;
+}
+
+.fc .fc-day-other a.fc-daygrid-day-number {
+  color: #626262;
+}
+
+/*
+ * Legacy FC3 agenda events: no outer border, inset 1px shadow, height = duration
+ * (FC6 `margin-bottom: 1px` shrinks a 1h event 38→37px and shifts text).
+ * Beat `.fc-timegrid-event-harness-inset .fc-timegrid-event { box-shadow: 0 0 0 1px }`.
+ * Also reset FC6's default `border-radius: 3px` — legacy only rounds start/end corners.
+ */
+.fc-timegrid-event-harness-inset .fc-timegrid-event,
+.fc-timegrid-event {
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 0 1px #7a7a7a;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.fc-timegrid-event.fc-event-end {
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+.fc-timegrid-event.fc-event-start {
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+}
+
+/*
+ * FC6 `.fc-timegrid-event .fc-event-main { padding: 1px 1px 0 }` beats our
+ * generic `.fc-event-main { padding: 6px }`. Legacy uses content-box + 6px
+ * (repeat icons add padding-right: 19px on `.fc-event-repeat .fc-event-main`).
+ * Unitless line-height 1.3 matches legacy body metrics (12px → 15.6px; .85em
+ * time → 13.26px).
+ */
+.fc-timegrid-event .fc-event-main {
+  box-sizing: content-box;
+  height: auto;
+  line-height: 1.3;
+  padding: 6px;
+}
+
+.fc-event-repeat.fc-timegrid-event .fc-event-main,
+.fc-event-appointment.fc-timegrid-event .fc-event-main,
+.fc-event-private.fc-timegrid-event .fc-event-main {
+  padding-right: 19px;
+}
+
+/* Legacy FC3 `.fc-time-grid-event .fc-time / .fc-title { padding: 0 1px }` */
+.fc-timegrid-event .fc-event-time,
+.fc-timegrid-event .fc-event-title {
+  padding: 0 1px;
+}
+
+/* Legacy FC3 `.fc-time-grid-event .fc-time { font-size: .85em }` */
+.fc-timegrid-event .fc-event-time {
+  font-size: 0.85em;
+  line-height: 1.3;
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.fc-show-weekends .fc-day-sat.fc-day-today,
+.fc-show-weekends .fc-day-sun.fc-day-today,
+.fc .fc-day-today:not(.fc-col-header-cell) {
+  background: #fcf8e3 !important;
+}
+
+.fc-daygrid-day.fc-day-today {
+  background-color: #fcf8e3 !important;
+}
+
+.fc-show-weekends .fc-day-sat,
+.fc-show-weekends .fc-day-sun {
+  background: rgb(240, 240, 240);
+}
+
+.fc-non-working-time {
+  background: rgba(240, 240, 240, 0.5) !important;
+}
+
+.fc .fc-timegrid-now-indicator-line {
+  border-color: rgb(136, 207, 80);
+}
+
+/*
+ * FC3 list view parity (vendors/fullcalendar/fullcalendar.css unthemed):
+ * - cells: padding 8px 14px, border-top only → row height 31px
+ * - day heading: background #eee, bold black text (not #828282 / #f0f0f0)
+ * - event time/title inherit 12px (do not force 10pt — that grows rows to 32px)
+ * - FC6 sets box-sizing:border-box on .fc *; FC3 list cells are content-box.
+ *   border-box shrink-wraps the time column ~0.5px narrower and shifts every
+ *   title/dot 1px left (row width 1150 vs legacy 1149).
+ */
+.fc .fc-list-table {
+  /* FC3 has no list thead; FC6's off-screen thead still affects auto column widths */
+  border-style: none;
+  table-layout: auto;
+}
+
+.fc .fc-list-table thead {
+  display: none;
+}
+
+.fc .fc-list-table td,
+.fc .fc-list-table th {
+  box-sizing: content-box !important;
+}
+
+.fc .fc-list-table td {
+  border-width: 1px 0 0;
+  border-bottom-width: 0;
+  /*
+   * Pin content metrics: `line-height: normal` at 12px varies (~14–14.4px) and
+   * accumulates into visible vertical drift by the bottom of a long list.
+   * 8+8 padding + 14px line + 1px top border (content-box) → 31px like FC3.
+   */
+  line-height: 14px;
+}
+
+/*
+ * FC3/FC6: only the first list row omits the top border. Zeroing it on every
+ * `.fc-list-day` made later day headers 30px instead of 31px and drifted the list.
+ */
+.fc .fc-list-day > th {
+  border-bottom-width: 0;
+}
+
+.fc-theme-standard .fc-list-day-cushion,
+.fc .fc-list-sticky .fc-list-day > * {
+  background-color: #eee;
+}
+
+.calendar-grid-root .fc a.fc-list-day-text,
+.calendar-grid-root .fc a.fc-list-day-side-text,
+.fc-list-day-cushion {
+  color: #000;
+}
+
+/*
+ * FC6 clearfix (`:after { display:table }`) makes day headers ~0.5px taller
+ * than FC3 table-cell headings; over many days that also drifts the list.
+ */
+.fc .fc-list-day-cushion {
+  line-height: 14px;
+  overflow: hidden;
+}
+
+.fc .fc-list-day-cushion:after {
+  content: none !important;
+  display: none !important;
+}
+
+/* FC3 `.fc-event-dot`: 10×10 filled circle (background), not FC6 border-ring */
+.fc .fc-list-event-dot {
+  box-sizing: content-box;
+  width: 10px;
+  height: 10px;
+  border: none !important;
+  border-radius: 5px;
+  background-color: var(--fc-list-event-dot-color, var(--fc-event-border-color));
+}
+
+/*
+ * FC6 paints week numbers absolutely inside Monday; FC3 uses a real left
+ * column (~28.5px). Without a gutter, day columns absorb that width (~164.5
+ * vs ~160.5) and long titles stop wrapping — week row heights drift hard.
+ */
+@fc-week-number-col: 28.5px;
+
+.fc-dayGridMonth-view:has(.fc-daygrid-week-number) {
+  .fc-scrollgrid-section-header .fc-scroller {
+    position: relative;
+
+    &::before {
+      box-sizing: border-box;
+      content: 'W';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: @fc-week-number-col;
+      padding: 14px 6px 12px;
+      background: #f0f0f0;
+      border-right: 1px solid var(--fc-border-color, #ddd);
+      color: #828282;
+      text-align: center;
+      z-index: 1;
+    }
+  }
+
+  .fc-col-header,
+  .fc-daygrid-body {
+    width: calc(100% - @fc-week-number-col) !important;
+    margin-left: @fc-week-number-col;
+  }
+
+  .fc-daygrid-body .fc-scrollgrid-sync-table {
+    width: 100% !important;
+  }
+
+  /* Full-height gutter border (number itself is only ~18px tall). */
+  td.fc-daygrid-day.fc-day-mon::before {
+    content: '';
+    position: absolute;
+    left: -@fc-week-number-col;
+    top: 0;
+    bottom: 0;
+    width: @fc-week-number-col;
+    border-right: 1px solid var(--fc-border-color, #ddd);
+    pointer-events: none;
+  }
+
+  td.fc-daygrid-day.fc-day-mon {
+    position: relative;
+  }
+}
+
+/*
+ * Beat `.calendar-grid-root .fc a { color: inherit }` and FC6
+ * `.fc .fc-daygrid-week-number { color: var(--fc-neutral-text-color); background }`.
+ * Legacy week numbers are #828282 on a transparent cell (gutter is white).
+ */
+.calendar-grid-root .fc a.fc-daygrid-week-number {
+  background: transparent !important;
+  box-sizing: border-box;
+  color: #828282 !important;
+  font-weight: bold;
+  padding: 8px 6px 2px !important;
+  text-align: center;
+}
+
+.fc-dayGridMonth-view:has(.fc-daygrid-week-number) .fc-daygrid-week-number {
+  left: -@fc-week-number-col !important;
+  width: @fc-week-number-col !important;
+  min-width: @fc-week-number-col;
+}
+
+/* Legacy FC3 `.fc-more` (11px) inside a 14px `.fc-more-cell` */
+.fc-dayGridMonth-view .fc-daygrid-day-bottom {
+  margin: 0;
+}
+
+.fc-dayGridMonth-view .fc-daygrid-day-bottom:has(.fc-daygrid-more-link) {
+  min-height: 14px;
+}
+
+.fc-dayGridMonth-view a.fc-daygrid-more-link {
+  color: #3ba7b6;
+  cursor: pointer;
+  display: inline-block;
+  font-size: 10.2px;
+  line-height: normal;
+  margin: 1px 3px;
+  padding: 0;
+  /*
+   * Visual-only nudge: FC3's more-row paints the link 1px lower than FC6's
+   * day-bottom. A layout margin would grow week 4 and shift week 5.
+   */
+  position: relative;
+  text-decoration: none;
+  top: 1px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.fc-list-event:hover td {
+  background: #f5f5f5;
+}
