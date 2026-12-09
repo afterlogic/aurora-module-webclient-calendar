@@ -42,7 +42,7 @@ onMounted(() => {
   const calendar = props.options.calendar
 
   if (calendar) {
-    calendarId.value = calendar.id
+    calendarId.value = calendar.id || null
     name.value = calendar.name
     description.value = calendar.description
     selectedColor.value = calendar.color
