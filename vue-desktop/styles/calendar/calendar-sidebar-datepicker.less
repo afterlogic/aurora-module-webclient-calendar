@@ -1,0 +1,383 @@
+// Mirrors legacy jQuery UI datepicker inside `.panel.calendars_panel .panel_bottom`.
+// Measured against Default theme (panel 9pt / 12px):
+// - `.ui-widget` font-size 1.1em → 13.2px
+// - table font-size .9em → 11.88px
+// - `.panel_bottom` line-height 26px inherited by th / day links
+// - day cell outer height ≈ 32.75px (td padding 1px + a line-height 26px + a padding)
+.panel.calendars_panel .panel_bottom.calendar-sidebar-datepicker {
+  // Colors come from the active theme stylesheet (`.ui-datepicker` / `.ui-state-*`).
+  // Variables only stop the library skin from painting its own palette.
+  --dp-primary-color: transparent;
+  --dp-primary-text-color: inherit;
+  --dp-background-color: transparent;
+  --dp-menu-border-color: transparent;
+  --dp-border-radius: 0;
+  --dp-cell-border-radius: 3px;
+  --dp-font-size: 1em;
+  --dp-text-color: inherit;
+  --dp-secondary-color: inherit;
+  --dp-hover-color: rgba(128, 128, 128, 0.18);
+  --dp-hover-text-color: inherit;
+  --dp-icon-color: inherit;
+  // Day-link padding is set explicitly on `.dp--cell-inner` (jQuery `a` = .2em).
+  // Keep the CSS var at 0 so VueDatePicker does not pad `.dp--calendar-item`.
+  --dp-cell-padding: 0;
+  --dp-menu-padding: 0;
+  --dp-month-year-row-height: 1.8em;
+  --dp-month-year-row-button-size: 1.8em;
+  --dp-row-margin: 0;
+  --dp-menu-min-width: 100%;
+  --dp-calendar-header-cell-padding: 0;
+  --dp-cell-size: auto;
+  /* Legacy jQuery UI `.ui-widget` uses Verdana */
+  --dp-font-family: Verdana, Arial, sans-serif;
+
+  .dp--outer-menu-wrap,
+  .dp--menu,
+  .dp--menu-inner,
+  .dp--main {
+    width: 100% !important;
+  }
+
+  [style*='--dp-menu-width'] {
+    --dp-menu-width: 100% !important;
+    width: 100% !important;
+  }
+
+  // Legacy: `.panel_bottom .ui-widget-content` (+ `.ui-widget { font-size: 1.1em }`)
+  .dp--outer-menu-wrap {
+    box-sizing: border-box;
+    font-family: Verdana, Arial, sans-serif;
+    width: 100%;
+  }
+
+  .dp--main,
+  .dp--menu,
+  .dp--menu-inner,
+  .dp--instance-calendar,
+  .dp--calendar {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    width: 100%;
+  }
+
+  // jQuery `.ui-datepicker { display: none }` is for the popup widget.
+  // The sidebar calendar is inline and must stay visible.
+  .dp--menu.ui-datepicker {
+    display: block;
+  }
+
+  // Library `.dp--theme-light` sets its own variables on the menu and would
+  // hide the theme stylesheet colors.
+  .dp--menu {
+    --dp-primary-color: transparent;
+    --dp-primary-text-color: inherit;
+    --dp-background-color: transparent;
+    --dp-text-color: inherit;
+    --dp-secondary-color: inherit;
+    --dp-hover-text-color: inherit;
+    --dp-icon-color: inherit;
+  }
+
+  // DefaultDark paints today and the selected day with !important.
+  // Today is more specific, so a selected today must repeat the active color.
+  html[data-theme='DefaultDark'] & .dp--cell-inner.ui-state-active {
+    background: #414a5a !important;
+    border: 1px solid #28313a !important;
+  }
+
+  // DeepForest marks today on `td.ui-datepicker-today`: green fill, dark text.
+  // The sidebar cell is a div, so the theme `td` rule never reaches it.
+  html[data-theme='DeepForest'] & .dp--cell-inner.dp--today,
+  html[data-theme='DeepForest'] & .dp--calendar-item:has(> .dp--cell-inner.dp--today) {
+    background-color: #a8cb7a;
+    color: #333;
+  }
+
+  // --- Header / month-year switcher (ui-datepicker-header) ---
+  // jQuery UI: `.ui-datepicker-header { position: relative; padding: .2em 0; }`
+  .dp--header-wrap {
+    align-items: center;
+    display: block;
+    height: auto;
+    margin-bottom: 0;
+    min-height: 0;
+    padding: 0.2em 0;
+    position: relative;
+  }
+
+  .dp--month-year-wrap {
+    box-sizing: border-box;
+    display: flex;
+    font-weight: bold;
+    justify-content: center;
+    margin: 0 2.3em;
+    min-width: 0;
+    width: auto;
+  }
+
+  .dp--month-year-select,
+  .dp--month-year-select-base {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    cursor: default;
+    flex: 0 0 auto;
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 1em;
+    font-weight: bold;
+    height: auto;
+    justify-content: center;
+    line-height: 1.8em;
+    min-height: 0;
+    padding: 0;
+    pointer-events: none;
+    text-transform: capitalize;
+    width: auto;
+  }
+
+  .dp--month-year-select:hover,
+  .dp--month-year-select-base:hover {
+    background: transparent;
+  }
+
+  // Legacy title is a single `Month&nbsp;Year` text node
+  .dp--month-year-select:first-child::after,
+  .dp--month-year-select-base:first-child::after {
+    content: '\00a0';
+  }
+
+  .dp--month-year-select + .dp--month-year-select,
+  .dp--month-year-select-base + .dp--month-year-select-base {
+    margin-left: 0;
+  }
+
+  // Legacy arrows: absolute 1.8em boxes with afterlogic icon font
+  .dp--arrow-btn-nav {
+    .init-icon-font();
+
+    border: 0 none;
+    box-sizing: content-box;
+    font-size: 1em;
+    height: 1.8em;
+    line-height: 1.8em;
+    margin: 0;
+    padding: 0;
+    position: absolute;
+    text-align: center;
+    top: 2px;
+    transition: none;
+    width: 1.8em;
+    z-index: 1;
+
+    .dp--inner-nav {
+      display: none;
+    }
+
+    svg,
+    .dp__icon,
+    .dp--icon {
+      display: none !important;
+    }
+
+    &::before {
+      color: inherit;
+      display: inline-block;
+      font-size: 18px;
+      height: 18px;
+      margin-top: 4px;
+      vertical-align: sub;
+    }
+
+    &:hover {
+      top: 1px;
+    }
+  }
+
+  .dp--arrow-btn-nav[data-dp-element='action-prev'] {
+    left: 2px;
+
+    &:hover {
+      left: 1px;
+    }
+
+    &::before {
+      content: '\e671';
+    }
+  }
+
+  .dp--arrow-btn-nav[data-dp-element='action-next'] {
+    right: 2px;
+
+    &:hover {
+      right: 1px;
+    }
+
+    &::before {
+      content: '\e670';
+    }
+  }
+
+  .dp--btn-base {
+    font-size: 1em;
+    font-weight: bold;
+  }
+
+  .dp--inner-nav {
+    border-radius: 0;
+    height: 1.8em;
+    width: 1.8em;
+  }
+
+  .dp--calendar-header-separator {
+    display: none;
+  }
+
+  // --- Calendar table ---
+  // jQuery UI: table { width:100%; font-size:.9em; margin: 0 0 .4em; }
+  // VueDatePicker nests two `.dp--calendar` nodes — scale only the outer one.
+  .dp--menu-inner .dp--calendar {
+    font-size: 0.9em;
+    margin: 0 0 0.4em;
+  }
+
+  .dp--calendar .dp--calendar {
+    font-size: 1em;
+    margin: 0;
+  }
+
+  // jQuery sizes the grid as a table: columns share one width and the
+  // table grows to the day numbers instead of shrinking into the padding.
+  .dp--calendar-header {
+    display: table-row;
+    font-weight: bold;
+    width: auto;
+  }
+
+  // Only the wrap that holds the header and the week rows. A bare `> div`
+  // also matches `.dp--calendar-row` and turns each week into its own table.
+  .dp--menu-inner .dp--calendar > div:has(> .dp--calendar-header) {
+    border-collapse: collapse;
+    display: table;
+    min-width: 100%;
+    width: max-content;
+  }
+
+  .dp--calendar-header-separator {
+    display: none;
+  }
+
+  .dp--menu-inner .dp--calendar > div > .dp--calendar {
+    display: table-row-group;
+  }
+
+  .dp--calendar-row {
+    display: table-row;
+    width: auto;
+  }
+
+  // jQuery UI: th { padding: .7em .3em; font-weight: bold; } + inherited line-height 26px
+  .dp--calendar-header-item {
+    box-sizing: content-box;
+    display: table-cell;
+    font-size: 1em;
+    font-weight: bold;
+    height: auto;
+    line-height: 26px;
+    min-height: 0;
+    padding: 0.7em 0.3em;
+    text-align: center;
+    vertical-align: middle;
+    width: auto;
+  }
+
+  // jQuery UI: td { padding: 1px; }
+  .dp--calendar-item {
+    box-sizing: content-box;
+    display: table-cell;
+    height: auto;
+    padding: 1px !important;
+    vertical-align: middle;
+    width: auto;
+  }
+
+  // jQuery UI: td a { display:block; padding:.2em; text-align:center; line-height:26px }
+  .dp--cell-inner {
+    align-items: unset;
+    box-sizing: content-box;
+    display: block;
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 1em;
+    font-weight: normal;
+    height: auto;
+    justify-content: unset;
+    line-height: 26px;
+    margin: 0;
+    min-height: 0;
+    padding: 0.2em;
+    text-align: center;
+    width: auto;
+  }
+
+  .dp--cell-offset {
+    opacity: 0.7;
+  }
+
+  // Legacy: `td.day_with_events a { font-weight: bold !important }` (incl. other-month).
+  .dp--cell-inner.day_with_events,
+  .dp--cell-inner.dp--cell-offset.day_with_events {
+    font-weight: bold !important;
+  }
+
+  /*
+   * Legacy jQuery UI week column ≈ 26.83px + `.ui-datepicker-week-col { font-weight: bold }`.
+   * Week numbers show only when ShowWeekNumbers && WeekStartsOn === Monday (legacy parity).
+   * Beat `.dp--cell-inner { font-weight: normal }` — week cells also have that class.
+   */
+  .dp--instance-calendar:has(.dp--week-num) .dp--calendar-header-item:first-child,
+  .dp--week-num,
+  .dp--cell-inner.dp--week-num {
+    border-right: 1px solid #ccc;
+    box-sizing: border-box;
+    cursor: pointer;
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 1em;
+    font-weight: bold !important;
+    height: auto;
+    line-height: 26px;
+    max-width: 26.83px;
+    min-width: 26.83px;
+    padding: 0.2em 0;
+    text-align: center;
+    width: 26.83px;
+  }
+
+  .dp--instance-calendar:has(.dp--week-num) .dp--calendar-header-item:first-child {
+    cursor: default;
+    line-height: 26px;
+    padding: 0.7em 0;
+  }
+
+  .dp--tp-wrap,
+  .dp--button-bottom {
+    display: none;
+  }
+
+  .dp--marker-base,
+  .dp--marker-dot,
+  .dp--marker-line {
+    display: none;
+  }
+}
+
+// 0,3,0 so a theme rule on `.ui-state-default` (0,4,0) can still set the color.
+.panel.calendars_panel .panel_bottom .dp--calendar-header,
+.panel.calendars_panel .panel_bottom .dp--calendar-header-item,
+.panel.calendars_panel .panel_bottom .dp--calendar-item,
+.panel.calendars_panel .panel_bottom .dp--cell-inner,
+.panel.calendars_panel .panel_bottom .dp--cell-offset,
+.panel.calendars_panel .panel_bottom .dp--month-year-select,
+.panel.calendars_panel .panel_bottom .dp--month-year-select-base {
+  color: inherit;
+}
