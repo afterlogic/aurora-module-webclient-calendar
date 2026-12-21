@@ -24,10 +24,12 @@ var
  * @constructor
  * @param {Object} oRawIcal
  * @param {string} sAttendee
+ * @param {string} sFromEmail
  */
-function CIcalModel(oRawIcal, sAttendee)
+function CIcalModel(oRawIcal, sAttendee, sFromEmail)
 {
 	this.oRawIcal = oRawIcal;
+	this.sFromEmail = sFromEmail;
 
 	this.uid = ko.observable(Types.pString(oRawIcal.Uid));
 	this.lastModification = ko.observable(true);
@@ -234,7 +236,7 @@ CIcalModel.prototype.parseType = function ()
 
 CIcalModel.prototype.fillDecisions = function ()
 {
-	this.cancelDecision(TextUtils.i18n('%MODULENAME%/INFO_CANCELED_APPOINTMENT', {'SENDER': App.currentAccountEmail()}));
+	this.cancelDecision(TextUtils.i18n('%MODULENAME%/INFO_CANCELED_APPOINTMENT', {'SENDER': this.organizerText() || this.sFromEmail}));
 
 	if (this.attendee() === '') {
 		this.replyDecision('');

@@ -51,7 +51,7 @@ CIcalAttachmentView.prototype.doAfterPopulatingMessage = function (oMessageProps
 
 		if (!oIcal)
 		{
-			oIcal = new CIcalModel(oFoundRawIcal, sAttendee);
+			oIcal = new CIcalModel(oFoundRawIcal, sAttendee, oMessageProps.sFromEmail);
 
 			// animation of buttons turns on with delay
 			// so it does not trigger when placing initial values
