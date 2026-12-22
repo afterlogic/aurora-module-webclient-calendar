@@ -6,7 +6,6 @@ import { t } from '@/commons/i18n/i18n'
 import { useAppHeaderStore } from '@/commons/store/appHeader.store'
 
 import type { MailAddress } from '@/features/mail/utils/mailMessage'
-import { useMailCurrentAccountId } from '@/features/mail/composables/useMailCurrentAccountId'
 
 import {
   ICAL_CONFIG,
@@ -52,12 +51,12 @@ function parseIcalTypeAndConfig(type: string): { icalType: IcalTypeValue; icalCo
 export function useCalendarIcalModel(
   rawIcal: () => CalendarIcalRaw | null,
   toAddresses: () => MailAddress[],
+  fromEmail: () => string,
 ) {
   const queryClient = useQueryClient()
   const headerStore = useAppHeaderStore()
   const setAppointmentActionMutation = useSetAppointmentActionMutation()
   const addEventsFromFileMutation = useAddEventsFromFileMutation()
-  const { currentAccount } = useMailCurrentAccountId()
 
   const type = ref('')
   const calendarId = ref('')
@@ -161,11 +160,10 @@ export function useCalendarIcalModel(
 
   const lastModification = ref(true)
 
-  const cancelDecision = computed(() =>
-    t('CALENDARWEBCLIENT/INFO_CANCELED_APPOINTMENT', {
-      SENDER: currentAccount.value?.Email ?? '',
-    }),
-  )
+  const cancelDecision = computed(() => {
+    const sender = organizerText.value || fromEmail()
+    return sender ? t('CALENDARWEBCLIENT/INFO_CANCELED_APPOINTMENT', { SENDER: sender }) : ''
+  })
 
   const replyDecision = computed(() => {
     if (attendee.value === '') {
@@ -347,6 +345,16 @@ export function useCalendarIcalModel(
 
       resetFromRaw(next)
       animation.value = false
+
+      if (next.delivered) {
+        showChanges()
+        void Promise.all([
+          queryClient.invalidateQueries({ queryKey: CALENDARS_QUERY_KEY, refetchType: 'none' }),
+          queryClient.invalidateQueries({ queryKey: ['Calendar', 'GetEvents'], refetchType: 'none' }),
+        ])
+          .then(() => runCalendarAutoRefresh())
+          .catch(() => showError(t('COREWEBCLIENT/ERROR_UNKNOWN')))
+      }
 
       window.setTimeout(() => {
         animation.value = true

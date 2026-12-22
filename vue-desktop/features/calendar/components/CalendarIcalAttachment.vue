@@ -11,6 +11,7 @@ import type { CalendarIcalRaw } from '../types/calendarIcal'
 const props = defineProps<{
   ical: CalendarIcalRaw | null
   toAddresses: MailAddress[]
+  fromEmail: string
 }>()
 
 const isCalendarEnabled = isAppModuleConfigured('calendar')
@@ -21,6 +22,7 @@ const toAddressesRef = computed(() => props.toAddresses)
 const model = useCalendarIcalModel(
   () => (isCalendarEnabled ? icalRef.value : null),
   () => toAddressesRef.value,
+  () => props.fromEmail,
 )
 </script>
 
