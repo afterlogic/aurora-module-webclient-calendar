@@ -168,6 +168,41 @@
   top: -1px;
 }
 
+.calendar-grid-root .fc-timeGridWeek-view {
+  .fc-scroller {
+    // FullCalendar forces native scrollbars in all sections when the hours overflow.
+    overflow-y: hidden !important;
+  }
+
+  .fc-scrollgrid-section-liquid .fc-scroller {
+    overflow-y: auto !important;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  // FullCalendar's inline widths still reserve the native scrollbar gutter.
+  .fc-col-header,
+  .fc-daygrid-body,
+  .fc-daygrid-body > table,
+  .fc-timegrid-body,
+  .fc-timegrid-cols > table,
+  .fc-timegrid-slots > table {
+    width: 100% !important;
+  }
+
+  .calendar-week-scrollbar {
+    height: 100%;
+    pointer-events: none;
+
+    > div {
+      pointer-events: auto;
+    }
+  }
+}
+
 .fc-timegrid-axis {
   background: #ffffff;
   color: #626262;

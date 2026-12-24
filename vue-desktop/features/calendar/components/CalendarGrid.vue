@@ -7,7 +7,7 @@ import listPlugin from '@fullcalendar/list'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import FullCalendar from '@fullcalendar/vue3'
 import { getISOWeek } from 'date-fns'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 
 import { t } from '@/commons/i18n/i18n'
 import { useSettingsStore } from '@/commons/store'
@@ -19,6 +19,7 @@ import type { CalendarGridEvent, CalendarViewType } from '@/features/calendar/ty
 import { injectCalendarScreen } from '../composables/calendarScreenContext'
 import { useCalendarDayChangeRebuild } from '../composables/useCalendarDayChangeRebuild'
 import { resolveCalendarGridFirstDay } from '../utils/calendarWeek'
+import CalendarWeekScrollbar from './CalendarWeekScrollbar.vue'
 
 function formatTimeGridWeekNumber(marker: Date): string {
   // Legacy FC3: weekNumberTitle = LABEL_WEEK_SHORT + ' '  →  "W 32"
@@ -33,9 +34,11 @@ function formatTimeGridDayHeader(marker: Date, locale: string): string {
 
 const screen = injectCalendarScreen()
 const settingsStore = useSettingsStore()
+const gridRoot = ref<HTMLElement | null>(null)
 const fullCalendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
 const remountKey = ref(0)
 const pendingInitialDate = ref<Date | null>(null)
+const weekScroller = shallowRef<HTMLElement | null>(null)
 
 const showWeekendsHighlight = computed(() => screen.calendarSettings.highlightWorkingDays)
 
@@ -286,6 +289,12 @@ function getCalendarApi(): CalendarApi | null {
 function onDatesSet(...args: Parameters<typeof screen.onDatesSet>): void {
   screen.onDatesSet(...args)
   scheduleMonthRowHeightSync()
+  // FullCalendar can reuse the time grid when switching between Day and Week.
+  void nextTick(() => {
+    weekScroller.value = gridRoot.value?.querySelector(
+      '.fc-timeGridWeek-view .fc-scrollgrid-section-liquid .fc-scroller',
+    ) ?? null
+  })
 }
 
 /**
@@ -412,7 +421,11 @@ function syncMonthEmptyWeekHeights(): void {
   }
 
   const rows = [...table.querySelectorAll(':scope > tbody > tr')] as HTMLElement[]
-  const available = scroller.clientHeight
+  // The month table starts below the scroller's top edge by a fractional pixel.
+  // Round down the space below that offset so stretched rows don't create overflow.
+  const available = Math.floor(
+    scroller.getBoundingClientRect().bottom - table.getBoundingClientRect().top - scroller.scrollTop,
+  )
   const rowCount = rows.length
 
   if (rowCount === 0 || available <= 0) {
@@ -596,6 +609,7 @@ defineExpose({
 
 <template>
   <div
+    ref="gridRoot"
     class="calendar-grid-root"
     data-test-id="calendar-grid"
     :class="{
@@ -604,5 +618,6 @@ defineExpose({
     }"
   >
     <FullCalendar ref="fullCalendarRef" :key="remountKey" :options="calendarOptions" />
+    <CalendarWeekScrollbar v-if="weekScroller" :key="remountKey" :scroller="weekScroller" />
   </div>
 </template>
