@@ -39,6 +39,7 @@ const fullCalendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
 const remountKey = ref(0)
 const pendingInitialDate = ref<Date | null>(null)
 const weekScroller = shallowRef<HTMLElement | null>(null)
+let monthRowHeightSyncPending = false
 
 const showWeekendsHighlight = computed(() => screen.calendarSettings.highlightWorkingDays)
 
@@ -98,6 +99,7 @@ const calendarOptions = computed(() => {
     views: {
       dayGridMonth: {
         dayHeaderFormat: { weekday: 'long' as const },
+        dayPopoverFormat: { weekday: 'long' as const, month: 'long' as const, day: 'numeric' as const },
         expandRows: false,
       },
       timeGridWeek: {
@@ -133,9 +135,7 @@ const calendarOptions = computed(() => {
       return []
     },
     datesSet: onDatesSet,
-    eventsSet: () => {
-      scheduleMonthRowHeightSync()
-    },
+    eventsSet: onEventsSet,
     eventClick: onEventClick,
     eventDidMount: onEventDidMount,
     select: onSelectRange,
@@ -186,6 +186,30 @@ function findTaskTitleContainer(el: HTMLElement): HTMLElement | null {
   return null
 }
 
+function updateTaskCheckbox(label: HTMLLabelElement, completed: boolean): void {
+  label.classList.toggle('checked', completed)
+  if (label.control instanceof HTMLInputElement) {
+    label.control.checked = completed
+  }
+  if (label.parentElement) {
+    label.parentElement.style.textDecorationLine = completed ? 'line-through' : 'unset'
+  }
+}
+
+function onEventsSet(): void {
+  scheduleMonthRowHeightSync()
+
+  // FullCalendar keeps existing event elements when its events option changes.
+  void nextTick(() => {
+    for (const label of gridRoot.value?.querySelectorAll<HTMLLabelElement>('[data-task-toggle]') ?? []) {
+      const event = screen.getEventById(label.dataset.taskToggle ?? '')
+      if (event) {
+        updateTaskCheckbox(label, Boolean(event.extendedProps.status))
+      }
+    }
+  })
+}
+
 function onEventDidMount(arg: {
   event: EventContentArg['event']
   el: HTMLElement
@@ -219,15 +243,14 @@ function onEventDidMount(arg: {
   }
 
   // Legacy parity: status uses truthy check (not strict === true)
-  const completed = !!extended.status
   const checkboxId = `task-${arg.event.id}`
   const label = document.createElement('label')
-  label.className = `custom_checkbox round${completed ? ' checked' : ''}`
+  label.className = 'custom_checkbox round'
   label.setAttribute('data-task-toggle', arg.event.id)
-  label.innerHTML = `<span class="icon"></span><input type="checkbox" id="${checkboxId}"${completed ? ' checked' : ''}>`
+  label.innerHTML = `<span class="icon"></span><input type="checkbox" id="${checkboxId}">`
 
   title.prepend(label)
-  title.style.textDecorationLine = completed ? 'line-through' : 'unset'
+  updateTaskCheckbox(label, Boolean(extended.status))
 
   /*
    * Legacy parity: FC3 VTODO events with defaultTimedEventDuration:'00:00:01'
@@ -500,14 +523,17 @@ function syncMonthHeaderScrollbarGap(): void {
 }
 
 function scheduleMonthRowHeightSync(): void {
+  if (monthRowHeightSyncPending) {
+    return
+  }
+
+  // Measure the updated FullCalendar DOM before the browser paints the new event stack.
+  monthRowHeightSyncPending = true
   void nextTick(() => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        syncMonthWeekLevelHeights()
-        syncMonthEmptyWeekHeights()
-        syncMonthHeaderScrollbarGap()
-      })
-    })
+    monthRowHeightSyncPending = false
+    syncMonthWeekLevelHeights()
+    syncMonthEmptyWeekHeights()
+    syncMonthHeaderScrollbarGap()
   })
 }
 
@@ -546,21 +572,6 @@ onMounted(() => {
   screen.registerCalendarApi(getCalendarApi())
   void screen.reloadCalendars()
 })
-
-watch(
-  () => screen.gridEvents,
-  (events) => {
-    const api = getCalendarApi()
-
-    if (!api) {
-      return
-    }
-
-    api.removeAllEvents()
-    api.addEventSource(events)
-    scheduleMonthRowHeightSync()
-  },
-)
 
 watch(
   () => screen.selectedView,
