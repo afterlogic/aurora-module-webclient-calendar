@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 
 import { useCustomScrollbar } from '@/commons/composables/useCustomScrollbar'
 
 const props = defineProps<{ scroller: HTMLElement }>()
 const scroller = shallowRef(props.scroller)
 const host = props.scroller.parentElement
+const trackRef = ref<HTMLElement | null>(null)
 
 const {
   isScrollable,
@@ -17,7 +18,7 @@ const {
   onMouseEnter,
   onMouseLeave,
   onThumbMouseDown,
-} = useCustomScrollbar(scroller)
+} = useCustomScrollbar(scroller, trackRef)
 
 function syncDraggedThumb(): void {
   if (isDragging.value) {
@@ -46,6 +47,7 @@ onBeforeUnmount(() => {
   <Teleport v-if="host" :to="host">
     <div
       v-show="isScrollable"
+      ref="trackRef"
       class="calendar-week-scrollbar customscroll-scrollbar customscroll-scrollbar-vertical"
       :class="{ 'customscroll-scrollbar-shown': isDragging || isHovering }"
     >
