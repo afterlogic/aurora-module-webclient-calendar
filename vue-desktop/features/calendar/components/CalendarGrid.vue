@@ -42,6 +42,7 @@ const weekScroller = shallowRef<HTMLElement | null>(null)
 let monthRowHeightSyncPending = false
 
 const showWeekendsHighlight = computed(() => screen.calendarSettings.highlightWorkingDays)
+const classicWeekdayClasses = ['fc-sun', 'fc-mon', 'fc-tue', 'fc-wed', 'fc-thu', 'fc-fri', 'fc-sat']
 
 const calendarOptions = computed(() => {
   const { weekStartsOn, showWeekNumbers, workdayStarts, workdayEnds, highlightWorkingHours } =
@@ -98,17 +99,20 @@ const calendarOptions = computed(() => {
     },
     views: {
       dayGridMonth: {
+        viewClassNames: ['fc-month-view', 'fc-basic-view', 'fc-day-grid'],
         dayHeaderFormat: { weekday: 'long' as const },
         dayPopoverFormat: { weekday: 'long' as const, month: 'long' as const, day: 'numeric' as const },
         expandRows: false,
       },
       timeGridWeek: {
+        viewClassNames: ['fc-agenda-view', 'fc-agendaWeek-view'],
         dayHeaderFormat: (arg: { date: { marker: Date } }) =>
           formatTimeGridDayHeader(arg.date.marker, screen.localeCode),
         weekNumberFormat: (arg: { date: { marker: Date } }) =>
           formatTimeGridWeekNumber(arg.date.marker),
       },
       timeGridDay: {
+        viewClassNames: ['fc-agenda-view', 'fc-agendaDay-view'],
         dayHeaderFormat: (arg: { date: { marker: Date } }) =>
           formatTimeGridDayHeader(arg.date.marker, screen.localeCode),
         weekNumberFormat: (arg: { date: { marker: Date } }) =>
@@ -121,6 +125,25 @@ const calendarOptions = computed(() => {
     },
     displayEventEnd: true,
     eventDisplay: 'block' as const,
+    dayHeaderClassNames: ({ date }: { date: Date }) => [
+      'fc-day-header',
+      'fc-widget-header',
+      classicWeekdayClasses[date.getDay()] ?? '',
+    ],
+    dayCellClassNames: ({ date, isToday, isOther }: { date: Date; isToday: boolean; isOther: boolean }) => [
+      'fc-day',
+      'fc-widget-content',
+      classicWeekdayClasses[date.getDay()] ?? '',
+      ...(isToday ? ['fc-today'] : []),
+      ...(isOther ? ['fc-other-month'] : []),
+    ],
+    dayCellDidMount: ({ el }: { el: HTMLElement }) => {
+      // FullCalendar 6 combines the background and content cells into one table.
+      // Keep the classic background selectors on the section containing those cells.
+      el.closest('tbody')?.classList.add('fc-bg')
+      el.querySelector('.fc-daygrid-day-number')?.classList.add('fc-day-number')
+    },
+    slotLabelClassNames: ['fc-axis', 'fc-widget-content'],
     slotLaneClassNames(arg: { date?: Date }) {
       if (!highlightWorkingHours || !arg.date) {
         return []
@@ -312,8 +335,11 @@ function getCalendarApi(): CalendarApi | null {
 function onDatesSet(...args: Parameters<typeof screen.onDatesSet>): void {
   screen.onDatesSet(...args)
   scheduleMonthRowHeightSync()
-  // FullCalendar can reuse the time grid when switching between Day and Week.
   void nextTick(() => {
+    // FullCalendar can reuse the time grid when switching between Day and Week.
+    const timeGrid = gridRoot.value?.querySelector('.fc-timegrid')
+    timeGrid?.querySelectorAll('.fc-timegrid-axis').forEach((axis) => axis.classList.add('fc-axis'))
+    timeGrid?.querySelector('.fc-timegrid-divider')?.classList.add('fc-divider')
     weekScroller.value = gridRoot.value?.querySelector(
       '.fc-timeGridWeek-view .fc-scrollgrid-section-liquid .fc-scroller',
     ) ?? null
@@ -628,7 +654,12 @@ defineExpose({
       [`view_${screen.legacyView}`]: true,
     }"
   >
-    <FullCalendar ref="fullCalendarRef" :key="remountKey" :options="calendarOptions" />
+    <FullCalendar
+      ref="fullCalendarRef"
+      :key="remountKey"
+      class="fc-unthemed"
+      :options="calendarOptions"
+    />
     <CalendarWeekScrollbar v-if="weekScroller" :key="remountKey" :scroller="weekScroller" />
   </div>
 </template>

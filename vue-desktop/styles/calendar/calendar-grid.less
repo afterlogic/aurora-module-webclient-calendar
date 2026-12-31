@@ -22,19 +22,21 @@
   }
 
   .fc a {
-    color: inherit;
     text-decoration: none;
 
     &:hover {
-      color: inherit;
       text-decoration: none;
     }
   }
+}
 
-  /* Beat `.calendar-grid-root .fc a { color: inherit }` for day numbers */
-  .fc a.fc-daygrid-day-number {
-    color: #626262;
-  }
+:where(.calendar-grid-root) .fc a {
+  color: inherit;
+}
+
+// Keep the default below classic theme selectors such as .fc-day-grid .fc-day-number.
+:where(.calendar-grid-root) .fc a:where(.fc-daygrid-day-number) {
+  color: #626262;
 }
 
 .fc-timegrid-event .fc-event-bg {
@@ -202,9 +204,12 @@
   }
 }
 
-.fc-timegrid-axis {
+:where(.fc-timegrid-axis) {
   background: #ffffff;
   color: #626262;
+}
+
+.fc-timegrid-axis {
   text-align: center;
 }
 
@@ -236,12 +241,8 @@
   padding-bottom: 2px;
 }
 
-.fc-dayGridMonth-view td.fc-daygrid-day {
+.fc-dayGridMonth-view tr:first-child > td.fc-daygrid-day {
   border-top-width: 0 !important;
-}
-
-.fc-dayGridMonth-view .fc-scrollgrid-sync-table tr:not(:first-child) td.fc-daygrid-day {
-  box-shadow: inset 0 1px 0 var(--fc-border-color, #ddd);
 }
 
 /* Legacy FC3 day-grid events: content-box + vendor border-radius 3px */
@@ -490,10 +491,13 @@
   width: 0;
 }
 
-.fc .fc-col-header-cell {
+:where(.fc) .fc-col-header-cell {
   background: #f0f0f0;
-  border-top-width: 0 !important;
   color: #828282;
+}
+
+.fc .fc-col-header-cell {
+  border-top-width: 0 !important;
   box-sizing: border-box !important;
   height: 40px !important;
   max-height: 40px !important;
@@ -510,7 +514,7 @@
 
 /* Beat FC6 `.fc .fc-col-header-cell-cushion { padding: 2px 4px }` */
 .fc .fc-col-header-cell-cushion {
-  color: #828282 !important;
+  color: inherit;
   display: inline;
   line-height: 14px;
   padding: 0;
@@ -518,11 +522,10 @@
 
 .fc-timegrid-axis-cushion,
 .fc-timegrid-slot-label-cushion {
-  color: #626262;
+  color: inherit;
 }
 
 .fc-daygrid-day-number {
-  color: #626262;
   padding: 8px 8px 0 !important;
 }
 
@@ -538,10 +541,6 @@
  */
 .fc .fc-day-other .fc-daygrid-day-top {
   opacity: 0.3;
-}
-
-.fc .fc-day-other a.fc-daygrid-day-number {
-  color: #626262;
 }
 
 /*
@@ -603,19 +602,13 @@
   white-space: nowrap;
 }
 
-.fc-show-weekends .fc-day-sat.fc-day-today,
-.fc-show-weekends .fc-day-sun.fc-day-today,
-.fc .fc-day-today:not(.fc-col-header-cell) {
-  background: #fcf8e3 !important;
-}
-
-.fc-daygrid-day.fc-day-today {
-  background-color: #fcf8e3 !important;
-}
-
-.fc-show-weekends .fc-day-sat,
-.fc-show-weekends .fc-day-sun {
+// Classic themes can override the default cell backgrounds via .fc-bg.
+:where(.fc-show-weekends) .fc-bg :where(.fc-sat, .fc-sun) {
   background: rgb(240, 240, 240);
+}
+
+:where(.calendar-grid-root) .fc-bg td.fc-today {
+  background: var(--fc-today-bg-color);
 }
 
 .fc-non-working-time {
